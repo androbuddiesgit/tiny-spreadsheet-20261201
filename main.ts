@@ -3,9 +3,9 @@ const I=process.env.MAKEFUN_INPUT_DIR??'/input',O=process.env.MAKEFUN_OUTPUT_DIR
 const Er=c=>({e:c}),isE=v=>v!==null&&typeof v=='object'&&'e'in v;
 const NT=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(%?)\s*$/;
 let m,u,f;
-const TOK=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)(?![A-Za-z0-9_.(])|([A-Za-z_][A-Za-z0-9_.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
+const TOK=/\s*(?:(\d+(?:\.\d*)?|\.\d+)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)(?![A-Za-z0-9_.(])|([A-Za-z_][A-Za-z0-9_.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
 const at=s=>[s.charCodeAt(0)-64,+s.slice(1)];
-function parse(src){const ts=[];let q;TOK.lastIndex=0;for(;(q=TOK.exec(src));)ts.push(q);let i=0;const op=v=>ts[i]?.[5]===v;const bin=(nx,ops)=>()=>{let a=nx();while(ts[i]&&ops.includes(ts[i][5]))a=['b',ts[i++][5],a,nx()];return a;};const prim=()=>{const t=ts[i++];if(t[1]||t[2])return['l',t[1]?+t[1]:t[2].slice(1,-1).replaceAll('""','"')];if(t[3]){const[a,b]=t[3].replaceAll('$','').split(':');const p=at(a),r=b?at(b):p;return['g',[Math.min(p[0],r[0]),Math.min(p[1],r[1]),Math.max(p[0],r[0]),Math.max(p[1],r[1])],!b];}if(t[4]){const w=t[4].toUpperCase();if(!op('('))return['l',w==='TRUE'?true:w==='FALSE'?false:Er('#NAME?')];const a=[];for(i++;!op(')');op(',')&&i++)a.push(cmp());i++;return['f',w,a];}const e=cmp();return i++,e;};const pct=()=>{let a=op('-')||op('+')?['n',ts[i++][5],pct()]:prim();while(op('%')){i++;a=['p',a];}return a;};let cmp=pct;for(const o of['^','*/','+-','&','=,<>,<,>,<=,>='.split(',')])cmp=bin(cmp,o);return cmp();}
+function parse(src){const ts=[];let q;TOK.lastIndex=0;while(q=TOK.exec(src))ts.push(q);let i=0;const op=v=>ts[i]?.[5]===v;const bin=(nx,ops)=>()=>{let a=nx();while(ts[i]&&ops.includes(ts[i][5]))a=['b',ts[i++][5],a,nx()];return a;};const prim=()=>{const t=ts[i++];if(t[1]||t[2])return['l',t[1]?+t[1]:t[2].slice(1,-1).replaceAll('""','"')];if(t[3]){const[a,b]=t[3].replaceAll('$','').split(':');const p=at(a),r=b?at(b):p;return['g',[Math.min(p[0],r[0]),Math.min(p[1],r[1]),Math.max(p[0],r[0]),Math.max(p[1],r[1])],!b];}if(t[4]){const w=t[4].toUpperCase();if(!op('('))return['l',w==='TRUE'?true:w==='FALSE'?false:Er('#NAME?')];const a=[];for(i++;!op(')');op(',')&&i++)a.push(cmp());i++;return['f',w,a];}const e=cmp();return i++,e;};const pct=()=>{let a=op('-')||op('+')?['n',ts[i++][5],pct()]:prim();while(op('%')){i++;a=['p',a];}return a;};let cmp=pct;for(const o of['^','*/','+-','&','=,<>,<,>,<=,>='.split(',')])cmp=bin(cmp,o);return cmp();}
 const D=(y,mo,d)=>Date.UTC(y,mo-1,d)/864e5;
 const EP=D(1899,12,30);
 function wb(text){
@@ -14,7 +14,7 @@ for(const line of text.split('\n')){
 if(!line)continue;
 const t=line.indexOf('\t'),ref=line.slice(0,t),s=line.slice(t+1),x={ref};
 if(s[0]==='='){x.a=parse(s.slice(1));ord.push(x);}
-else x.v=s[0]==="'"?s.slice(1):s==='TRUE'?true:s==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?+s:s;
+else x.v=s[0]==="'"?s.slice(1):s==='TRUE'?true:s==='FALSE'?false:/^-?\d+\.?\d*$/.test(s)?+s:s;
 cells.set(+ref.slice(1)*32+ref.charCodeAt(0)-64,x);
 }
 const fs=[],fi=new Map();
@@ -44,7 +44,7 @@ SUM:a=>{const y=ns(a);return isE(y)?y:fin(sm(y));},
 AVERAGE:a=>{const y=ns(a);if(isE(y))return y;return y.length?fin(sm(y)/y.length):Er('#DIV/0!');},
 MIN:a=>ex(a,0),
 MAX:a=>ex(a,1),
-COUNT:a=>{let n=0;for(const y of a){const q=R(y);if(q){for(const v of cs(q))if(typeof v=='number')n++;}else{const v=ev(y);if(typeof v=='number')n++;else if(typeof v=='boolean'||(typeof v=='string'&&NT.test(v)))n++;}}return n;},
+COUNT:a=>{let n=0;for(const y of a){const q=R(y);if(q){for(const v of cs(q))if(typeof v=='number')n++;}else{const v=ev(y);if(typeof v=='number')n++;else if(typeof v=='boolean'||typeof v=='string'&&NT.test(v))n++;}}return n;},
 IF:a=>{const c=toB(ev(a[0]));if(isE(c))return c;return c?ev(a[1]):a.length===3?ev(a[2]):!1;},
 VLOOKUP:a=>{const v=ev(a[0]);if(isE(v))return v;if(v===null)return Er('#N/A');const q=R(a[1]);if(!q)return Er('#VALUE!');const c=W(a[2]);if(isE(c))return c;const p=a.length===4?toB(ev(a[3])):!0;if(isE(p))return p;if(c<1)return Er('#VALUE!');if(c>q[2]-q[0]+1)return Er('#REF!');const k=lk(v,cs([q[0],q[1],q[0],q[3]]),p?1:0);return k<0?Er('#N/A'):get(q[0]+c-1,q[1]+k);},
 INDEX:a=>{const q=R(a[0]);if(!q)return Er('#VALUE!');let r=W(a[1]);if(isE(r))return r;let c=1;if(a.length===3){c=W(a[2]);if(isE(c))return c;}else if(q[1]===q[3]&&q[2]>q[0])c=r,r=1;if(r<1||c<1)return Er('#VALUE!');if(r>q[3]-q[1]+1||c>q[2]-q[0]+1)return Er('#REF!');return get(q[0]+c-1,q[1]+r-1);},
